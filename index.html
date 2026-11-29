@@ -129,11 +129,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 /* puzzle */
 .pz{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,3vmin,30px)}
 @media (orientation:landscape){.pz{flex-direction:row}}
-.board{--b:min(54vmin,380px);width:var(--b);height:var(--b);display:grid;background:#fff;border-radius:22px;box-shadow:0 8px 0 #0002;border:6px solid #fff;position:relative;overflow:hidden}
-.board .ghostimg{position:absolute;inset:0;background-size:100% 100%;opacity:.16;pointer-events:none;z-index:0}
-.slot{position:relative;z-index:1;outline:2px dashed #2b235033;outline-offset:-2px;background-repeat:no-repeat}
+.board{--b:min(54vmin,340px);width:var(--b);height:var(--b);display:grid;background:#fff;border-radius:22px;box-shadow:0 8px 0 #0002;border:6px solid #fff;position:relative;overflow:hidden}
+.board .ghostimg{position:absolute;inset:0;display:grid;place-items:center;line-height:1;opacity:.16;pointer-events:none;z-index:0;background:linear-gradient(#fff8d6,#d9f2ff);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.pimg{position:absolute;display:grid;place-items:center;line-height:1;background:linear-gradient(#fff8d6,#d9f2ff);pointer-events:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.slot.filled,.piece{overflow:hidden;position:relative}
+.slot{position:relative;z-index:1;overflow:hidden;outline:2px dashed #2b235033;outline-offset:-2px;background-repeat:no-repeat}
 .slot.filled{outline:0;animation:pop .35s}
-.ptray{width:min(54vmin,380px);min-height:min(54vmin,380px);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:10px}
+.ptray{width:min(54vmin,340px);min-height:min(54vmin,340px);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:10px}
 .piece{background-color:#fff;background-repeat:no-repeat;border-radius:12px;box-shadow:0 6px 0 #0002;touch-action:none;border:3px solid #fff}
 .piece.sel{outline:6px solid var(--sun)}
 .piece.lifted{opacity:.25}
@@ -192,6 +194,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:80;width:100%;height:100%}
 
 /* parents */
+.vb{background:#fff;border-radius:20px;padding:14px 16px;margin:6px auto 14px;max-width:1100px;font-weight:500;font-size:16px;line-height:1.4;box-shadow:0 6px 0 #0002;border:4px solid #ff8a80}
+.vb .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.vb button{padding:10px 14px;border-radius:12px;background:#eef1ff;font-weight:600}
 .sheet{position:fixed;inset:0;z-index:90;background:#2b235088;display:grid;place-items:center;padding:16px}
 .panel{background:#fff;border-radius:24px;padding:22px;max-width:440px;width:100%;font-weight:500;font-size:16px;line-height:1.45;max-height:90vh;overflow:auto}
 .panel h3{margin:0 0 8px;font-size:24px}
@@ -466,19 +471,19 @@ function startScreen(){
     <button class="play" id="go" aria-label="Jouer">▶</button>
     <p class="note">Monte le son 🔊 : toutes les consignes sont dites à voix haute.${hasTTS?'':'<br><b>Ce navigateur ne sait pas parler : ouvre la page dans Safari ou Chrome.</b>'}</p>
   </div>`,'start');
-  document.getElementById('go').onclick=()=>{loadVoice();say(`Bonjour ${S.name} ! Choisis un jeu !`);actx();sfx.pop();home(true)};
+  document.getElementById('go').onclick=()=>{loadVoice();say(`Bonjour ${S.name} ! Choisis un jeu !`);actx();sfx.pop();home(true);
+    setTimeout(()=>{if(tts.state!=='la voix a bien parlé'){voiceBad=true;if(screen==='home')voiceBanner()}},3500)};
 }
 
 function home(quiet){
   show(`<div class="home">
-    <header class="hd"><h1>Les jeux de ${esc(S.name)}</h1><button class="gear" id="gear" aria-label="Espace parents (appui long)">⚙️</button></header>
+    <header class="hd"><h1>Les jeux de ${esc(S.name)}</h1><button class="gear" id="gear" aria-label="Espace parents">⚙️</button></header>
     <div class="tiles">${THEMES.map((t,i)=>`<button class="tile" data-i="${i}" style="--c:${t.c};animation-delay:${i*60}ms"><span class="ti">${t.icon}</span><span class="tn">${t.name}</span><span class="ts">⭐ ${doneOf(t)} / ${t.levels.length}</span></button>`).join('')}</div>
   </div>`,'home');
   if(!quiet)ask('Choisis un jeu !');
   app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{sfx.pop();levels(+b.dataset.i)});
-  const g=document.getElementById('gear');let tm;
-  g.onpointerdown=()=>{tm=setTimeout(parents,1200)};
-  g.onpointerup=g.onpointerleave=()=>clearTimeout(tm);
+  document.getElementById('gear').onclick=parents;
+  if(voiceBad)voiceBanner();
 }
 
 function levels(ti){
@@ -700,28 +705,34 @@ const GAMES={
  },
  puzzle(lv,c){
   const size=lv.sizes[Math.min(c.round,lv.sizes.length-1)],[R,C]={2:[1,2],3:[1,3],4:[2,2],6:[2,3],9:[3,3]}[size];
-  const it=pickNew(lv.pool()),url=emojiImg(it.e);
+  const it=pickNew(lv.pool());
   ask(`Fais le puzzle ! Mets chaque morceau à sa place.`);
-  const bg=(r,cc)=>`background-image:url(${url});background-size:${C*100}% ${R*100}%;background-position:${C>1?cc/(C-1)*100:0}% ${R>1?r/(R-1)*100:0}%`;
   const cells=[];for(let r=0;r<R;r++)for(let cc=0;cc<C;cc++)cells.push([r,cc]);
   let order=shuffle(cells.map((_,i)=>i));if(order.every((v,i)=>v===i))order.reverse();
-  stage().innerHTML=`<div class="pz"><div class="board" id="bd" style="grid-template-columns:repeat(${C},1fr);grid-template-rows:repeat(${R},1fr)"><div class="ghostimg" style="background-image:url(${url})"></div>${cells.map(([r,cc],i)=>`<div class="slot" data-k="${i}"></div>`).join('')}</div>
-   <div class="ptray">${order.map(i=>`<div class="piece" data-k="${i}" style="${bg(...cells[i])}"></div>`).join('')}</div></div>`;
+  const img=`<span class="pimg">${it.e}</span>`;
+  stage().innerHTML=`<div class="pz"><div class="board" id="bd" style="grid-template-columns:repeat(${C},1fr);grid-template-rows:repeat(${R},1fr)"><div class="ghostimg">${it.e}</div>${cells.map((_,i)=>`<div class="slot" data-k="${i}"></div>`).join('')}</div>
+   <div class="ptray">${order.map(i=>`<div class="piece" data-k="${i}">${img}</div>`).join('')}</div></div>`;
   const bd=document.getElementById('bd');
-  const fit=()=>{const w=bd.clientWidth/C,h=bd.clientHeight/R;stage().querySelectorAll('.piece').forEach(p=>{p.style.width=w*.9+'px';p.style.height=h*.9+'px'})};
+  const place=(box,k,f)=>{const B=bd.clientWidth,[r,cc]=cells[k],w=B/C,h=B/R,im=box.querySelector('.pimg');
+    box.style.width=w*f+'px';box.style.height=h*f+'px';
+    Object.assign(im.style,{width:B*f+'px',height:B*f+'px',left:-cc*w*f+'px',top:-r*h*f+'px',fontSize:B*f*.62+'px'})};
+  const fit=()=>{const B=bd.clientWidth;bd.querySelector('.ghostimg').style.fontSize=B*.62+'px';
+    stage().querySelectorAll('.piece').forEach(p=>place(p,+p.dataset.k,.9));
+    stage().querySelectorAll('.slot.filled').forEach(sl=>place(sl,+sl.dataset.k,1))};
   fit();const ro=new ResizeObserver(fit);ro.observe(bd);
   let left=cells.length;
   const drop=(el,slot)=>{
     if(slot.classList.contains('filled'))return;
     if(slot.dataset.k===el.dataset.k){
-      slot.setAttribute('style',bg(...cells[+el.dataset.k]));slot.classList.add('filled');el.remove();left--;
+      slot.innerHTML=img;slot.classList.add('filled');place(slot,+slot.dataset.k,1);slot.style.width=slot.style.height='';el.remove();left--;
       if(left===0){ro.disconnect();bd.classList.add('done');burst(bd);roundWon(`Bravo ! C'est ${it.n} ! ${it.s||''}`,2600)}
       else sfx.pop();
-    }else{sfx.no();el.classList.remove('shake');say(pick(['Pas là ! Essaie une autre place.','Hmm, ce morceau va ailleurs !']))}
+    }else{sfx.no();say(pick(['Pas là ! Essaie une autre place.','Hmm, ce morceau va ailleurs !']))}
   };
   stage().querySelectorAll('.piece').forEach(el=>dragify(el,drop,'.slot'));
   stage().querySelectorAll('.slot').forEach(s=>s.onclick=()=>{if(sel){const p=sel;unselect();drop(p,s)}});
  }
+
 };
 
 /* ---------- tris ---------- */
@@ -774,17 +785,6 @@ function dragify(el,onDrop,targetSel){
   });
 }
 
-/* ---------- image d'emoji pour les puzzles ---------- */
-const imgCache={};
-function emojiImg(e){
-  if(imgCache[e])return imgCache[e];
-  const s=420,cv=document.createElement('canvas');cv.width=cv.height=s;const x=cv.getContext('2d');
-  const g=x.createLinearGradient(0,0,0,s);g.addColorStop(0,'#fff8d6');g.addColorStop(1,'#d9f2ff');x.fillStyle=g;x.fillRect(0,0,s,s);
-  x.font=`${s*.74}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';
-  x.fillText(e,s/2,s/2+s*.05);
-  return imgCache[e]=cv.toDataURL();
-}
-
 /* ---------- effets ---------- */
 function burst(el){
   const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -801,6 +801,20 @@ function confetti(){
    if(t-t0<3500)requestAnimationFrame(f);else x.clearRect(0,0,W,H)})(t0);
 }
 function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+/* ---------- alerte si la voix ne marche pas ---------- */
+let voiceBad=false;
+function voiceBanner(){
+  if(document.getElementById('vb'))return;
+  const d=document.createElement('div');d.id='vb';d.className='vb';
+  d.innerHTML=`<b>🔇 La voix ne parle pas sur cet appareil.</b><br>${esc(tts.state)}.<br>
+   ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?"Sur iPhone/iPad : coupez le mode silencieux (interrupteur sur le côté ou Centre de contrôle), montez le volume, et ouvrez l'appli dans <b>Safari</b>.":"Montez le volume et ouvrez l'appli dans <b>Chrome</b>."}
+   <div class="row"><button id="vbt">🔊 Réessayer</button><button id="vbp">⚙️ Diagnostic</button><button id="vbx">Fermer</button></div>`;
+  app.querySelector('.home')?.prepend(d);
+  d.querySelector('#vbt').onclick=()=>{loadVoice();say(`Bonjour ${S.name} !`);setTimeout(()=>{if(tts.state==='la voix a bien parlé'){voiceBad=false;d.remove()}else d.querySelector('b').textContent='🔇 Toujours pas de voix.'},3000)};
+  d.querySelector('#vbp').onclick=parents;
+  d.querySelector('#vbx').onclick=()=>{voiceBad=false;d.remove()};
+}
 
 /* ---------- espace parents ---------- */
 function parents(){

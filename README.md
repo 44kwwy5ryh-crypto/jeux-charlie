@@ -23,6 +23,6 @@ Tout tient dans un seul fichier : `index.html`. Il suffit de l'ouvrir dans Safar
 
 ## Espace parents
 
-Faites un **appui long** (1 seconde) sur ⚙️ en haut à droite de l'accueil. Vous pouvez y changer le prénom, régler la vitesse de la voix, tout débloquer ou remettre à zéro.
+Touchez ⚙️ en haut à droite de l'accueil. Vous pouvez y changer le prénom, régler la vitesse de la voix, tout débloquer ou remettre à zéro.
 
 La progression est enregistrée dans le navigateur de l'appareil.
