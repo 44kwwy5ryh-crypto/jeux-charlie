@@ -233,18 +233,26 @@ function say(text,then){
   if(then)setTimeout(done,Math.max(1800,text.length*95));
   if(!hasTTS)return;
   try{
-    speechSynthesis.cancel();
+    if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+    if(speechSynthesis.paused)speechSynthesis.resume();
     const u=new SpeechSynthesisUtterance(text);
-    u.lang='fr-FR';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.12;
+    u.lang='fr-FR';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.12;u.volume=1;
     u.onend=()=>setTimeout(done,250);
-    setTimeout(()=>speechSynthesis.speak(u),40);
+    speechSynthesis.speak(u);
   }catch(e){}
 }
 const ask=t=>{lastPrompt=t;say(t)};
 
 /* ---------- sons ---------- */
 let ac=null;
-function actx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function actx(){
+  if(!ac){
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    try{ac=new(window.AudioContext||window.webkitAudioContext)();
+      const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}
+  }
+  if(ac&&ac.state!=='running')try{ac.resume()}catch(e){}
+  return ac}
 function tone(f,t,d,type='triangle',v=.16){const a=actx();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+d+.05)}
 const sfx={
   ok(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.28))},
@@ -417,7 +425,7 @@ function startScreen(){
     <button class="play" id="go" aria-label="Jouer">▶</button>
     <p class="note">Monte le son 🔊 : toutes les consignes sont dites à voix haute.${hasTTS?'':'<br><b>Ce navigateur ne sait pas parler : ouvre la page dans Safari ou Chrome.</b>'}</p>
   </div>`,'start');
-  document.getElementById('go').onclick=()=>{actx();sfx.pop();loadVoice();say(`Bonjour ${S.name} ! Choisis un jeu !`);home(true)};
+  document.getElementById('go').onclick=()=>{loadVoice();say(`Bonjour ${S.name} ! Choisis un jeu !`);actx();sfx.pop();home(true)};
 }
 
 function home(quiet){
