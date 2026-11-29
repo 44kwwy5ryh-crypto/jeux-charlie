@@ -575,10 +575,11 @@ const GAMES={
   const step=first=>{
     const L=name[i],others=sample(ALPHA.map(a=>a.l),2,[L]),letters=shuffle([L,...others]);
     ask(first?`On va écrire ton prénom : ${S.name} ! ${S.name} commence par la lettre ${L}. Trouve la lettre ${L} !`:`Maintenant, trouve la lettre ${L} !`);
-    const sp=document.getElementById('sp');let miss=0;
+    const sp=document.getElementById('sp');let miss=0,got=false;
     sp.innerHTML=letters.map(l=>`<button class="opt" data-l="${l}">${K.letter.html(LET(l))}</button>`).join('');
     sp.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-      if(b.dataset.l===L){
+      if(got)return;
+      if(b.dataset.l===L){got=true;
         const sl=document.querySelectorAll('#wd span');sl[i].className='ok';i++;
         if(i<name.length){sl[i].className='cur';sfx.pop();say(L,()=>later(()=>step(false),150))}
         else{sp.innerHTML='';burst(document.getElementById('wd'));roundWon(`${[...name].join(', ')}... ${S.name} ! Bravo, tu as écrit ton prénom !`,5200)}
