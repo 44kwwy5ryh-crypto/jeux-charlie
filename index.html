@@ -259,16 +259,22 @@ function say(text,then){
   if(then)setTimeout(done,Math.max(1800,text.length*95));
   crocoTalk(true,text.length*75+600);
   if(!hasTTS)return;
-  try{
-    if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
-    if(speechSynthesis.paused)speechSynthesis.resume();
-    const u=new SpeechSynthesisUtterance(text);
-    u.lang='fr-FR';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.12;u.volume=1;
-    u.onstart=()=>crocoTalk(true,text.length*80+800);
-    u.onend=()=>{crocoTalk(false);setTimeout(done,250)};
-    speechSynthesis.speak(u);
-  }catch(e){}
+  const speak=withVoice=>{
+    try{
+      if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+      if(speechSynthesis.paused)speechSynthesis.resume();
+      const u=new SpeechSynthesisUtterance(text);let started=false;
+      u.lang='fr-FR';if(withVoice&&voice)u.voice=voice;u.rate=S.rate;u.pitch=1.12;u.volume=1;
+      u.onstart=()=>{started=true;tts.state='la voix a bien parlé';crocoTalk(true,text.length*80+800)};
+      u.onend=()=>{started=true;crocoTalk(false);setTimeout(done,250)};
+      u.onerror=e=>{tts.state='erreur de la voix : '+(e.error||'inconnue');if(withVoice&&voice&&!started&&e.error!=='interrupted'&&e.error!=='canceled')speak(false)};
+      speechSynthesis.speak(u);
+      setTimeout(()=>{if(!started&&!/erreur/.test(tts.state))tts.state="la voix n'a pas démarré (aucun son produit)"},2500);
+    }catch(e){tts.state='erreur : '+e.message}
+  };
+  speak(true);
 }
+const tts={state:'pas encore essayé'};
 const ask=t=>{lastPrompt=t;say(t)};
 
 /* ---------- Croco, la mascotte ---------- */
@@ -801,6 +807,7 @@ function parents(){
   const d=document.createElement('div');d.className='sheet';
   d.innerHTML=`<div class="panel"><h3>Espace parents</h3>
    <p>Les consignes sont lues par la voix du téléphone ou de la tablette${voice?` (voix utilisée : <b>${esc(voice.name)}</b>)`:hasTTS?' (aucune voix française trouvée : installe-en une dans les réglages)':' (ce navigateur ne sait pas parler)'}. Chaque niveau gagné débloque le suivant.</p>
+   <p id="dg" style="background:#f3f5ff;border-radius:12px;padding:10px;font-size:14px"></p>
    <label for="pn">Prénom de l'enfant</label><input type="text" id="pn" value="${esc(S.name)}" maxlength="14">
    <label for="pr">Vitesse de la voix</label><input type="range" id="pr" min="0.6" max="1.2" step="0.05" value="${S.rate}">
    <div class="row"><button id="pt">🔊 Tester la voix</button><button id="pu">🔓 Tout débloquer</button><button class="warn" id="pz">Remettre à zéro</button></div>
@@ -809,7 +816,10 @@ function parents(){
   const $=id=>d.querySelector('#'+id);
   $('pn').oninput=e=>{S.name=e.target.value.trim()||'Charlie';save()};
   $('pr').oninput=e=>{S.rate=+e.target.value;save()};
-  $('pt').onclick=()=>say(`Bonjour ${S.name} ! On joue ensemble ?`);
+  const diag=()=>{const vs=hasTTS?speechSynthesis.getVoices():[];const fr=vs.filter(v=>/^fr/i.test(v.lang));
+    $('dg').innerHTML=`Synthèse vocale : <b>${hasTTS?'oui':'non'}</b><br>Voix françaises : <b>${fr.length}</b> (sur ${vs.length})<br>Voix choisie : <b>${voice?esc(voice.name+' – '+voice.lang):'voix par défaut'}</b><br>Mode écran d'accueil : <b>${navigator.standalone||matchMedia('(display-mode: standalone)').matches?'oui':'non'}</b><br>Dernier essai : <b>${esc(tts.state)}</b>`};
+  diag();
+  $('pt').onclick=()=>{loadVoice();say(`Bonjour ${S.name} ! On joue ensemble ?`);$('dg').insertAdjacentHTML('beforeend','<br>…test en cours');setTimeout(diag,3000)};
   $('pu').onclick=e=>{THEMES.forEach(t=>S.done[t.id]=Math.max(S.done[t.id]||0,t.levels.length-1));save();e.target.textContent='✅ Débloqué'};
   let armed=false;
   $('pz').onclick=e=>{if(!armed){armed=true;e.target.textContent='Sûr ? Touche encore';return}S.done={};save();e.target.textContent='✅ Remis à zéro'};
