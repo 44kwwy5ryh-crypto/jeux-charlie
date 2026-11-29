@@ -473,10 +473,10 @@ function startScreen(){
     ${croco()}
     <h1>Les jeux de ${esc(S.name)}</h1>
     <button class="play" id="go" aria-label="Jouer">▶</button>
-    <p class="note">Monte le son 🔊 : toutes les consignes sont dites à voix haute.${hasTTS?'':'<br><b>Ce navigateur ne sait pas parler : ouvre la page dans Safari ou Chrome.</b>'}</p>
+    <p class="note">Monte le son 🔊 : toutes les consignes sont dites à voix haute.${/iPhone|iPad/.test(navigator.userAgent)?'<br>Sur iPhone, enlève le <b>mode silencieux</b> 🔕, sinon la voix est coupée.':''}${hasTTS?'':'<br><b>Ce navigateur ne sait pas parler : ouvre la page dans Safari ou Chrome.</b>'}</p>
   </div>`,'start');
   document.getElementById('go').onclick=()=>{loadVoice();say(`Bonjour ${S.name} ! Choisis un jeu !`);actx();sfx.pop();home(true);
-    setTimeout(()=>{if(tts.state!=='la voix a bien parlé'){voiceBad=true;if(screen==='home')voiceBanner()}},3500)};
+    setTimeout(()=>{if(/erreur|pas démarré/.test(tts.state)){voiceBad=true;if(screen==='home')voiceBanner()}},5000)};
 }
 
 function home(quiet){
@@ -811,8 +811,8 @@ let voiceBad=false;
 function voiceBanner(){
   if(document.getElementById('vb'))return;
   const d=document.createElement('div');d.id='vb';d.className='vb';
-  d.innerHTML=`<b>🔇 La voix ne parle pas sur cet appareil.</b><br>${esc(tts.state)}.<br>
-   ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?"Sur iPhone/iPad : coupez le mode silencieux (interrupteur sur le côté ou Centre de contrôle), montez le volume, et ouvrez l'appli dans <b>Safari</b>.":"Montez le volume et ouvrez l'appli dans <b>Chrome</b>."}
+  d.innerHTML=`<b>🔇 La voix ne parle pas sur cet appareil.</b><br>Détail technique : ${esc(tts.state)}.<br>
+   ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?"Sur iPhone/iPad : coupez le <b>mode silencieux</b> (cloche barrée 🔕 en haut de l'écran : interrupteur sur le côté, bouton Action ou Centre de contrôle), montez le volume, et ouvrez l'appli dans <b>Safari</b>.":"Montez le volume et ouvrez l'appli dans <b>Chrome</b>."}
    <div class="row"><button id="vbt">🔊 Réessayer</button><button id="vbp">⚙️ Diagnostic</button><button id="vbx">Fermer</button></div>`;
   app.querySelector('.home')?.prepend(d);
   d.querySelector('#vbt').onclick=()=>{loadVoice();say(`Bonjour ${S.name} !`);setTimeout(()=>{if(tts.state==='la voix a bien parlé'){voiceBad=false;d.remove()}else d.querySelector('b').textContent='🔇 Toujours pas de voix.'},3000)};
