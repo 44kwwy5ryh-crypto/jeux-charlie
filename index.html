@@ -450,7 +450,7 @@ let cur=null;
 function startLevel(ti,li){
   const th=THEMES[ti],lv=th.levels[li];
   show(`<header class="bar"><button class="rb" id="back" aria-label="Retour">⬅️</button><div class="dots" id="dots"></div><button class="rb ear" id="rep" aria-label="Répéter la consigne">🔊</button></header><main id="stage"></main>`,'game');
-  cur={ti,li,th,lv,k:K[th.k],round:0,total:lv.g==='discover'?lv.pool().length:(lv.rounds||5),last:null};
+  cur={ti,li,th,lv,k:K[th.k],round:0,total:lv.g==='discover'?lv.pool().length:(lv.rounds||(lv.sizes||lv.pairs||[]).length||5),last:null};
   document.getElementById('back').onclick=()=>{sfx.pop();levels(ti)};
   document.getElementById('rep').onclick=()=>{if(lastPrompt)say(lastPrompt)};
   dots();nextRound();
