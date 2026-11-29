@@ -4,6 +4,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#7cc8ff">
+<meta name="apple-mobile-web-app-title" content="Charlie">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -72,7 +76,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .lv.lock{opacity:.55}
 
 /* stage */
-#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,34px);min-height:0;overflow:auto;padding-bottom:max(18px,6vh)}
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,34px);min-height:0;overflow:auto;padding-bottom:max(18px,13vmin)}
 .top{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .big{width:min(34vmin,220px);height:min(34vmin,220px);background:#fff;border-radius:36px;display:grid;place-items:center;font-size:min(24vmin,150px);box-shadow:0 8px 0 #0002;border:6px solid #fff}
 .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(12px,2.5vmin,24px);--s:min(30vmin,190px)}
@@ -162,6 +166,27 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .wb button{width:min(26vmin,120px);height:min(26vmin,120px);border-radius:30px;background:#fff;box-shadow:0 8px 0 #0002;font-size:min(14vmin,60px);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .wb button.go{background:var(--sun);box-shadow:0 8px 0 #e0a800;width:min(32vmin,150px);height:min(32vmin,150px);animation:pulse 1.4s infinite}
 
+/* croco, la mascotte */
+.croco{display:inline-block;line-height:0}
+.croco svg{width:100%;height:auto;overflow:visible;display:block}
+.croco .body{transform-box:view-box;transform-origin:90px 150px;animation:bob 2.6s ease-in-out infinite}
+.croco .jaw{transform-box:view-box;transform-origin:72px 134px}
+.croco.talk .jaw{animation:chomp .22s ease-in-out infinite alternate}
+.croco.happy .body{animation:jump .5s ease-out 2}
+.croco.happy .eo{display:none}.croco.happy .ec{display:inline}
+.croco.oops .body{animation:nope .7s ease-in-out}
+.croco.dance .body{animation:dance .9s ease-in-out infinite}
+#mascot{position:fixed;z-index:20;left:max(6px,env(safe-area-inset-left,0px));bottom:max(4px,env(safe-area-inset-bottom,0px));width:min(26vmin,160px);cursor:pointer;filter:drop-shadow(0 5px 0 #0002)}
+#mascot[hidden]{display:none}
+.start .croco{width:min(64vmin,340px)}
+.win .croco{width:min(56vmin,320px)}
+.win .tr{font-size:min(14vmin,80px);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;animation:spin 1.2s ease-out}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes chomp{from{transform:rotate(0)}to{transform:rotate(16deg)}}
+@keyframes jump{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-26px) scale(1.06,.96)}}
+@keyframes nope{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}50%{transform:rotate(6deg)}75%{transform:rotate(-4deg)}}
+@keyframes dance{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-18px)}}
+
 /* fx */
 .fly{position:fixed;z-index:70;pointer-events:none;font-size:34px;animation:fly .9s ease-out forwards;font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:80;width:100%;height:100%}
@@ -195,6 +220,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 <div class="cloud" style="top:26%;right:10%;width:90px;height:30px"></div>
 <div class="cloud" style="top:52%;left:-30px;width:110px;height:34px"></div>
 <div id="app"></div>
+<div id="mascot" class="croco" role="button" aria-label="Croco" hidden></div>
 <canvas id="confetti"></canvas>
 
 <script>
@@ -231,17 +257,26 @@ if(hasTTS){loadVoice();speechSynthesis.onvoiceschanged=loadVoice}
 function say(text,then){
   let fired=false;const done=()=>{if(!fired&&then){fired=true;then()}};
   if(then)setTimeout(done,Math.max(1800,text.length*95));
+  crocoTalk(true,text.length*75+600);
   if(!hasTTS)return;
   try{
     if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
     if(speechSynthesis.paused)speechSynthesis.resume();
     const u=new SpeechSynthesisUtterance(text);
     u.lang='fr-FR';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.12;u.volume=1;
-    u.onend=()=>setTimeout(done,250);
+    u.onstart=()=>crocoTalk(true,text.length*80+800);
+    u.onend=()=>{crocoTalk(false);setTimeout(done,250)};
     speechSynthesis.speak(u);
   }catch(e){}
 }
 const ask=t=>{lastPrompt=t;say(t)};
+
+/* ---------- Croco, la mascotte ---------- */
+const CROCO='<svg viewBox="-8 14 204 148" aria-hidden="true"><g class="body"><circle cx="34" cy="96" r="9" fill="#3f9e3a"/><circle cx="28" cy="114" r="8" fill="#3f9e3a"/><circle cx="32" cy="131" r="7" fill="#3f9e3a"/><ellipse cx="72" cy="112" rx="50" ry="46" fill="#5ccc4f"/><g class="jaw"><rect x="66" y="122" width="104" height="32" rx="16" fill="#d4f08a"/><path d="M98 128l4-8 4 8zM120 128l4-8 4 8zM142 128l4-8 4 8z" fill="#fff"/></g><path d="M66 94h100a22 22 0 0 1 22 22v2a14 14 0 0 1-14 14H66z" fill="#5ccc4f"/><path d="M100 131l4 8 4-8zM122 131l4 8 4-8zM144 131l4 8 4-8zM162 131l4 7 4-7z" fill="#fff"/><path d="M70 120q8 18 26 12" fill="none" stroke="#2e7d32" stroke-width="4" stroke-linecap="round"/><circle cx="176" cy="97" r="10" fill="#5ccc4f"/><ellipse cx="173" cy="94" rx="2.6" ry="2" fill="#2b2350"/><ellipse cx="181" cy="95" rx="2.6" ry="2" fill="#2b2350"/><ellipse cx="58" cy="128" rx="10" ry="6" fill="#ff8fa3" opacity=".75"/><ellipse cx="128" cy="104" rx="5" ry="3" fill="#3f9e3a"/><ellipse cx="146" cy="102" rx="4" ry="2.5" fill="#3f9e3a"/><path d="M24 82C20 44 56 22 90 32c18 6 24 24 20 44z" fill="#e53935"/><path d="M30 74c4-24 24-38 46-40" fill="none" stroke="#ff6f61" stroke-width="5" stroke-linecap="round" opacity=".7"/><path d="M26 80C6 80-6 90 4 96c12 4 34-4 46-12z" fill="#b71c1c"/><path d="M24 82q42-12 86-6" fill="none" stroke="#b71c1c" stroke-width="5"/><circle cx="60" cy="29" r="5" fill="#b71c1c"/><circle cx="70" cy="56" r="12" fill="#fff"/><text x="70" y="62.5" font-family="Fredoka,Arial Rounded MT Bold,Arial,sans-serif" font-weight="700" font-size="18" text-anchor="middle" fill="#e53935">C</text><circle cx="104" cy="74" r="22" fill="#5ccc4f"/><g class="eo"><circle cx="106" cy="72" r="15" fill="#fff"/><circle cx="110" cy="74" r="8" fill="#2b2350"/><circle cx="113" cy="70" r="3" fill="#fff"/></g><path class="ec" d="M93 76q13-14 26 0" fill="none" stroke="#2b2350" stroke-width="5" stroke-linecap="round" display="none"/></g></svg>';
+const croco=(cls='')=>`<div class="croco ${cls}">${CROCO}</div>`;
+let talkT,moodT;
+function crocoTalk(on,ms){clearTimeout(talkT);document.querySelectorAll('.croco').forEach(c=>c.classList.toggle('talk',on));if(on)talkT=setTimeout(()=>crocoTalk(false),ms||2500)}
+function crocoMood(m,ms=1100){clearTimeout(moodT);document.querySelectorAll('.croco:not(.dance)').forEach(c=>{c.classList.remove('happy','oops');void c.offsetWidth;c.classList.add(m)});moodT=setTimeout(()=>document.querySelectorAll('.croco').forEach(c=>c.classList.remove('happy','oops')),ms)}
 
 /* ---------- sons ---------- */
 let ac=null;
@@ -256,7 +291,7 @@ function actx(){
 function tone(f,t,d,type='triangle',v=.16){const a=actx();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+d+.05)}
 const sfx={
   ok(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.28))},
-  no(){tone(260,0,.22,'sine',.14);tone(200,.13,.3,'sine',.12)},
+  no(){tone(260,0,.22,'sine',.14);tone(200,.13,.3,'sine',.12);crocoMood('oops',750)},
   pop(){tone(660,0,.09,'sine',.12);tone(990,.05,.08,'sine',.08)},
   flip(){tone(520,0,.07,'square',.04)},
   win(){[523,659,784,659,784,1047,1319].forEach((f,i)=>tone(f,i*.14,.4,'triangle',.15))}
@@ -332,7 +367,7 @@ const COUNTERS=[
  {e:'🐟',s:'poisson',p:'poissons'},{e:'🚗',s:'voiture',p:'voitures',f:1},{e:'🍓',s:'fraise',p:'fraises',f:1},{e:'🐞',s:'coccinelle',p:'coccinelles',f:1},
  {e:'🌸',s:'fleur',p:'fleurs',f:1},{e:'🧸',s:'nounours',p:'nounours'}
 ];
-const PRAISE=()=>pick(['Bravo !','Super !','Génial !',`Bravo ${S.name} !`,'Tu es trop fort !','Excellent !','Magnifique !',"Oui, c'est ça !",'Champion !','Waouh, bravo !','Parfait !']);
+const PRAISE=()=>pick(['Croco est très fier de toi !','Clac clac ! Bravo !','Bravo !','Super !','Génial !',`Bravo ${S.name} !`,'Tu es trop fort !','Excellent !','Magnifique !',"Oui, c'est ça !",'Champion !','Waouh, bravo !','Parfait !']);
 const RETRY=()=>pick(['Essaie encore !','Cherche bien !','Presque ! Essaie encore.']);
 
 /* ---------- comment afficher / nommer chaque type ---------- */
@@ -415,12 +450,12 @@ const THEMES=[
 ];
 
 /* ---------- écrans ---------- */
-function show(html,name){gen++;sel=null;screen=name;app.innerHTML=`<div class="scr">${html}</div>`;window.scrollTo(0,0)}
+function show(html,name){gen++;sel=null;screen=name;app.innerHTML=`<div class="scr">${html}</div>`;window.scrollTo(0,0);mascotEl.hidden=name==='start'||name==='win'}
 const doneOf=t=>Math.min(S.done[t.id]||0,t.levels.length);
 
 function startScreen(){
   show(`<div class="start">
-    <div class="mascots"><span>🐶</span><span>🎨</span><span>🚒</span><span>🔤</span></div>
+    ${croco()}
     <h1>Les jeux de ${esc(S.name)}</h1>
     <button class="play" id="go" aria-label="Jouer">▶</button>
     <p class="note">Monte le son 🔊 : toutes les consignes sont dites à voix haute.${hasTTS?'':'<br><b>Ce navigateur ne sait pas parler : ouvre la page dans Safari ou Chrome.</b>'}</p>
@@ -471,7 +506,7 @@ function nextRound(){
   GAMES[g](cur.lv,cur);
 }
 function roundWon(msg,wait=1900){
-  cur.round++;dots();sfx.ok();
+  cur.round++;dots();sfx.ok();crocoMood('happy',1300);
   say(msg||PRAISE());
   later(nextRound,wait);
 }
@@ -480,10 +515,10 @@ function levelWon(){
   const t=cur.th,li=cur.li;
   S.done[t.id]=Math.max(S.done[t.id]||0,li+1);save();
   const hasNext=li+1<t.levels.length;
-  show(`<div class="win"><div class="trophy">${li+1===t.levels.length?'🏆':'⭐'}</div><h1>Bravo ${esc(S.name)} !</h1>
+  show(`<div class="win"><div class="tr">${li+1===t.levels.length?'🏆':'⭐'}</div>${croco('dance')}<h1>Bravo ${esc(S.name)} !</h1>
     <div class="wb"><button id="again" aria-label="Rejouer">🔁</button>${hasNext?'<button class="go" id="next" aria-label="Niveau suivant">▶️</button>':''}<button id="hm" aria-label="Accueil">🏠</button></div></div>`,'win');
   sfx.win();confetti();
-  say(li+1===t.levels.length?`Bravo ${S.name} ! Tu as gagné tous les niveaux ! Tu es un champion !`:`Bravo ${S.name} ! Tu as réussi le niveau ${li+1} ! Tu gagnes une étoile !`);
+  say(li+1===t.levels.length?`Bravo ${S.name} ! Tu as gagné tous les niveaux ! Tu es un champion !`:`Bravo ${S.name} ! Tu as réussi le niveau ${li+1} ! Tu gagnes une étoile ! Croco est super fier de toi !`);
   document.getElementById('again').onclick=()=>{sfx.pop();startLevel(cur.ti,li)};
   document.getElementById('hm').onclick=()=>{sfx.pop();levels(cur.ti)};
   if(hasNext)document.getElementById('next').onclick=()=>{sfx.pop();startLevel(cur.ti,li+1)};
@@ -786,6 +821,11 @@ addEventListener('pointerdown',()=>{lastTouch=Date.now()},true);
 setInterval(()=>{if(screen==='game'&&lastPrompt&&Date.now()-lastTouch>16000&&!document.querySelector('.sheet')){lastTouch=Date.now();say(lastPrompt)}},2000);
 addEventListener('contextmenu',e=>e.preventDefault());
 
+const mascotEl=document.getElementById('mascot');
+mascotEl.innerHTML=CROCO;
+mascotEl.onclick=()=>{actx();crocoMood('happy');
+  if(screen==='game'&&lastPrompt)say(lastPrompt);
+  else say(pick([`Coucou ${S.name} ! Je suis Croco, ton copain crocodile !`,'Clac clac ! On joue ensemble ?',`J'adore jouer avec toi, ${S.name} !`]))};
 startScreen();
 }
 </script>
