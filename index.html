@@ -197,6 +197,23 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fly{position:fixed;z-index:70;pointer-events:none;font-size:34px;animation:fly .9s ease-out forwards;font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:80;width:100%;height:100%}
 
+/* photos */
+.pcats,.pgrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,42vw),1fr));grid-auto-rows:max-content;gap:16px;align-content:start;max-width:1100px;width:100%;margin-inline:auto;padding:6px 2px 120px}
+.pcat,.ph{position:relative;display:block;border-radius:26px;overflow:hidden;border:5px solid #fff;box-shadow:0 7px 0 #0002;background:#fff}
+.pcat:active,.ph:active{transform:translateY(5px);box-shadow:0 2px 0 #0002}
+.pcat img,.ph img{width:100%;aspect-ratio:1/1;height:auto;object-fit:cover;display:block}
+.pcat span{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 10px;background:linear-gradient(#0000,#000a);color:#fff;font-size:clamp(17px,3.6vw,22px);text-align:center;font-family:Fredoka,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.ph i{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:20px;background:#fff;border-radius:99px;width:34px;height:34px;display:grid;place-items:center}
+.viewer{position:fixed;inset:0;z-index:85;background:#1d2b3aee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);animation:rise .25s;touch-action:pan-y}
+.viewer figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0}
+.viewer img{max-width:min(94vw,1100px);max-height:64vh;border-radius:24px;border:6px solid #fff;box-shadow:0 10px 30px #0006;animation:pop .35s;object-fit:contain;background:#fff}
+.viewer figcaption{color:#fff;font-size:clamp(30px,8vw,54px);font-weight:700;text-shadow:0 3px 0 #0005}
+.viewer .vn{display:flex;gap:18px}
+.viewer .vn button,.viewer .vx{width:72px;height:72px;border-radius:24px;background:#fff;font-size:36px;box-shadow:0 6px 0 #0003;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.viewer .vn .vs{background:var(--sun)}
+.viewer .vx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:60px;height:60px;font-size:28px}
+.viewer small{color:#ffffffaa;font-size:12px;font-weight:500;max-width:90vw;text-align:center}
+
 /* parents */
 .vb{background:#fff;border-radius:20px;padding:14px 16px;margin:6px auto 14px;max-width:1100px;font-weight:500;font-size:16px;line-height:1.4;box-shadow:0 6px 0 #0002;border:4px solid #ff8a80}
 .vb .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -490,10 +507,11 @@ function startScreen(){
 function home(quiet){
   show(`<div class="home">
     <header class="hd"><h1>Les jeux de ${esc(S.name)}</h1><button class="gear" id="gear" aria-label="Espace parents">⚙️</button></header>
-    <div class="tiles">${THEMES.map((t,i)=>`<button class="tile" data-i="${i}" style="--c:${t.c};animation-delay:${i*60}ms"><span class="ti">${t.icon}</span><span class="tn">${t.name}</span><span class="ts">⭐ ${doneOf(t)} / ${t.levels.length}</span></button>`).join('')}</div>
+    <div class="tiles">${THEMES.map((t,i)=>`<button class="tile" data-i="${i}" style="--c:${t.c};animation-delay:${i*60}ms"><span class="ti">${t.icon}</span><span class="tn">${t.name}</span><span class="ts">⭐ ${doneOf(t)} / ${t.levels.length}</span></button>`).join('')}<button class="tile" id="phototile" style="--c:#8d6e63;animation-delay:${THEMES.length*60}ms"><span class="ti">📷</span><span class="tn">Photos d'animaux</span><span class="ts">👀 Regarder</span></button></div>
   </div>`,'home');
   if(!quiet)ask('Choisis un jeu !');
-  app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{sfx.pop();levels(+b.dataset.i)});
+  app.querySelectorAll('.tile[data-i]').forEach(b=>b.onclick=()=>{sfx.pop();levels(+b.dataset.i)});
+  document.getElementById('phototile').onclick=()=>{sfx.pop();photoCats()};
   document.getElementById('gear').onclick=parents;
   if(voiceBad)voiceBanner();
 }
@@ -814,6 +832,62 @@ function confetti(){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 
+/* ---------- photos d'animaux ---------- */
+let PH=null;
+async function photoData(){
+  if(PH)return PH;
+  const r=await fetch('photos/data.json');PH=await r.json();return PH;
+}
+async function photoCats(){
+  let d;try{d=await photoData()}catch(e){say("Oups, les photos ne sont pas encore arrivées.");return}
+  show(`<header class="bar"><button class="rb" id="back" aria-label="Accueil">🏠</button><h2>📷 Photos d'animaux</h2><span style="width:64px"></span></header>
+    <div class="pcats">${d.cats.map((c,i)=>`<button class="pcat" data-i="${i}"><img src="photos/${c.animals[0].id}.jpg" alt="" loading="lazy"><span>${c.emo} ${esc(c.name)}</span></button>`).join('')}</div>`,'photos');
+  ask("Les photos d'animaux ! Choisis où tu veux aller.");
+  document.getElementById('back').onclick=()=>{sfx.pop();home()};
+  app.querySelectorAll('.pcat').forEach(b=>b.onclick=()=>{sfx.pop();photoGrid(+b.dataset.i)});
+}
+function photoGrid(ci){
+  const c=PH.cats[ci];
+  show(`<header class="bar"><button class="rb" id="back" aria-label="Retour">⬅️</button><h2>${c.emo} ${esc(c.name)}</h2><span style="width:64px"></span></header>
+    <div class="pgrid">${c.animals.map((a,i)=>`<button class="ph" data-i="${i}"><img src="photos/${a.id}.jpg" alt="${esc(a.n)}" loading="lazy">${a.snd?'<i>🔊</i>':''}</button>`).join('')}</div>`,'photos');
+  ask(`${c.name} ! Touche une photo pour la voir en grand.`);
+  document.getElementById('back').onclick=()=>{sfx.pop();photoCats()};
+  app.querySelectorAll('.ph').forEach(b=>b.onclick=()=>viewer(ci,+b.dataset.i));
+}
+const sndCache={};
+async function playSound(id){
+  const a=actx();if(!a)return;
+  try{
+    if(!sndCache[id]){const r=await fetch(`sons/${id}.mp3`),buf=await r.arrayBuffer();sndCache[id]=await new Promise((ok,ko)=>a.decodeAudioData(buf,ok,ko))}
+    const src=a.createBufferSource(),g=a.createGain();g.gain.value=.9;src.buffer=sndCache[id];src.connect(g).connect(a.destination);src.start();crocoMood('happy',1500);
+    return src;
+  }catch(e){}
+}
+function viewer(ci,i){
+  const c=PH.cats[ci];document.getElementById('pview')?.remove();
+  const v=document.createElement('div');v.id='pview';v.className='viewer';document.body.appendChild(v);
+  let cur=i,cs=null;
+  const close=()=>{try{cs&&cs.stop()}catch(e){}v.remove();if(hasTTS)speechSynthesis.cancel()};
+  const show1=()=>{
+    const a=c.animals[cur];try{cs&&cs.stop()}catch(e){}
+    v.innerHTML=`<button class="vx" aria-label="Fermer">✖️</button>
+     <figure><img src="photos/${a.id}.jpg" alt="${esc(a.n)}"><figcaption>${esc(cap(a.n))}</figcaption></figure>
+     <div class="vn"><button class="vp" aria-label="Précédent">◀️</button><button class="vs" aria-label="Écouter">🔊</button><button class="vnx" aria-label="Suivant">▶️</button></div>
+     <small>Photo : ${esc(a.credit)}</small>`;
+    const talk=()=>{say(`${cap(a.n)} !`,async()=>{if(a.snd&&document.body.contains(v))cs=await playSound(a.id)})};
+    talk();
+    v.querySelector('.vx').onclick=close;
+    v.querySelector('.vs').onclick=talk;
+    v.querySelector('img').onclick=talk;
+    v.querySelector('.vp').onclick=()=>{cur=(cur-1+c.animals.length)%c.animals.length;sfx.flip();show1()};
+    v.querySelector('.vnx').onclick=()=>{cur=(cur+1)%c.animals.length;sfx.flip();show1()};
+  };
+  let sx=null;
+  v.addEventListener('pointerdown',e=>{sx=e.clientX});
+  v.addEventListener('pointerup',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>60){cur=(cur+(e.clientX<sx?1:-1)+c.animals.length)%c.animals.length;sfx.flip();show1()}sx=null});
+  show1();
+}
+
 /* ---------- alerte si la voix ne marche pas ---------- */
 let voiceBad=false;
 function voiceBanner(){
@@ -840,6 +914,7 @@ function parents(){
    <label for="pp">Voix grave ↔ voix de dessin animé</label><input type="range" id="pp" min="0.8" max="2" step="0.05" value="${S.pitch}">
    <label for="pr">Vitesse de la voix</label><input type="range" id="pr" min="0.6" max="1.2" step="0.05" value="${S.rate}">
    <div class="row"><button id="pt">🔊 Tester la voix</button><button id="pu">🔓 Tout débloquer</button><button class="warn" id="pz">Remettre à zéro</button></div>
+   <p style="font-size:14px">Photos d'animaux : Wikimedia Commons, licences libres. <a href="photos/credits.html">Voir les crédits des photographes</a>.</p>
    <div class="row"><button id="pc" style="background:#ffd23f">Fermer</button></div></div>`;
   document.body.appendChild(d);
   const $=id=>d.querySelector('#'+id);
